@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  frontend:
+    environment:
+      - NODE_ENV=development
+    volumes:
+      - ./frontend/src:/app/src:cached
+      - ./frontend/public:/app/public:cached
+      - ./frontend/package.json:/app/package.json:cached
+      - ./frontend/next.config.mjs:/app/next.config.mjs:cached
+      - ./frontend/tailwind.config.js:/app/tailwind.config.js:cached
+      - ./frontend/postcss.config.mjs:/app/postcss.config.mjs:cached
+      - ./frontend/jsconfig.json:/app/jsconfig.json:cached
+      - ./frontend/tsconfig.json:/app/tsconfig.json:cached
+    command: npm run dev
+    ports:
+      - "9229:9229"  # デバッグ用ポート追加

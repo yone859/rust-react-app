@@ -1,0 +1,4 @@
+/target/*
+/99_memo/*
+
+.env

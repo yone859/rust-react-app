@@ -1,0 +1,50 @@
+# Git関連
+.git/
+.gitignore
+
+# IDEファイル
+.vscode/
+.idea/
+**/.vscode/
+
+# OSファイル
+.DS_Store
+Thumbs.db
+
+# 環境設定ファイル（本番環境では外部で設定すべき）
+**/.env*
+!**/.env.example
+
+# ドキュメント
+README.md
+**/*.md
+
+# バックエンド固有
+backend/target/
+backend/99_memo/
+
+# フロントエンド固有
+frontend/.next/
+frontend/node_modules/
+frontend/.eslintcache
+
+# ログファイル
+**/*.log
+
+# バックアップファイル
+**/*.bak
+**/*.tmp
+
+# Dockerファイル（再帰コピーを回避）
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# テスト関連
+**/tests/
+**/__tests__/
+**/coverage/
+
+# ビルド成果物（コンテナ内でビルドされるため除外）
+**/dist/
+**/build/

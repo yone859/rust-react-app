@@ -1,0 +1,70 @@
+# Cloud Run専用 Next.jsフロントエンド Dockerfile
+# 注意: ローカル用 Dockerfile とは別運用
+
+FROM node:18-alpine as builder
+
+WORKDIR /app
+
+# キャッシュ効率化のため最初にpackageファイルをコピー
+COPY package.json package-lock.json ./
+
+# 依存関係をインストール（ビルドに必要な開発依存関係も含める）
+RUN npm ci
+
+# ソースコードをコピー
+COPY src ./src
+COPY next.config.mjs tailwind.config.js postcss.config.mjs tsconfig.json ./
+
+# ビルド引数でAPIのURLを受け取る
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# サーバーサイド用のAPI URL（ビルド時に必要）
+ENV API_URL=$NEXT_PUBLIC_API_URL
+
+# 本番用環境設定ファイルをコピーして.envにリネーム
+# 注意: NEXT_PUBLIC_API_URLはARGから動的に設定される
+COPY .env.prod ./.env
+
+# ビルド時の環境変数をログ出力
+RUN echo "Building with NEXT_PUBLIC_API_URL: $NEXT_PUBLIC_API_URL"
+
+# Next.jsアプリケーションをビルド
+RUN npm run build
+
+# 実行環境 - 軽量なAlpineベース
+FROM node:18-alpine
+
+WORKDIR /app
+
+# セキュリティのため非rootユーザーを作成
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
+
+# package.jsonをコピーして本番用依存関係のみインストール
+COPY --from=builder /app/package.json /app/package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+# ビルド成果物をコピー
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/next.config.mjs ./
+
+# API URLを実行時にも設定
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV API_URL=$NEXT_PUBLIC_API_URL
+
+# 権限設定
+RUN chown -R nextjs:nodejs /app
+USER nextjs
+
+# Cloud Run用環境設定
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# ヘルスチェック（Cloud Run用）
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD wget --no-verbose --tries=1 --spider http://localhost:${PORT:-3000}/ || exit 1
+
+# Cloud RunのPORT環境変数を使用してNext.jsを起動
+# package.jsonのstartスクリプトでポート指定: "start": "next start -H 0.0.0.0 -p 3000"
+CMD ["sh", "-c", "npm start -- -H 0.0.0.0 -p ${PORT:-3000}"]

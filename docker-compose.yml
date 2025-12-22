@@ -1,0 +1,48 @@
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - RUST_LOG=debug
+      - RUST_BACKTRACE=1
+      - ENVIRONMENT=development
+      # DATABASE_URLとJWT_SECRETはコンテナ内の.envファイルから読み込まれる
+    restart: unless-stopped
+    healthcheck:
+      test:
+        ["CMD", "curl", "-f", "http://localhost:8080/health", "||", "exit", "1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/", "||", "exit", "1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      - backend
+# 使用方法:
+# 1. 基本起動: docker-compose up -d
+# 2. ビルドして起動: docker-compose up --build -d
+# 3. ログ確認: docker-compose logs -f
+# 4. 停止: docker-compose down
+#
+# 環境変数の設定 (.envファイルを作成するか、以下のように実行):
+# DATABASE_URL=your_neondb_url JWT_SECRET=your_secret docker-compose up -d
